@@ -246,6 +246,8 @@ const AUTOSAVE_INTERVAL := 30.0
 var current_scene_id := ""
 var main_menu: MainMenu
 var scene_menu: PopupMenu
+var help_menu: PopupMenu
+var updater: Updater
 var autosave_enabled := true
 var _settings_autosave := true
 var _settings_timelapse := true
@@ -378,6 +380,7 @@ func _ready() -> void:
 	if TouchControls.wanted():
 		touch = TouchControls.setup(self)  # phone: gestures, on-screen buttons, lighter graphics
 	_setup_window_frame()
+	_setup_updater()
 	_offer_bring_over.call_deferred()
 	env_panel.apply()
 	_apply_responsive(true)
@@ -631,7 +634,7 @@ func _build_ui() -> void:
 		null,
 		["Animation Timeline  (K)", toggle_timeline],
 	])
-	_add_menu(bar, "Help", [["Controls  (F1)", _show_help]])
+	help_menu = _add_menu(bar, "Help", [["Controls  (F1)", _show_help]] + ([["Check for updates", _on_update_menu]] if OS.get_name() == "Windows" else []))
 	# Window name in HebiBuild's own title bar (drag it to move the window, double-click to maximise).
 	window_title = Label.new()
 	window_title.text = "HebiBuild"
@@ -1419,6 +1422,36 @@ func _build_dock_tools() -> void:
 	fol.pressed.connect(open_foliage_tool)
 	catalog.register_tab_button("Plants & Nature", fol)
 
+
+# --- self-update (Help > Check for updates; see updater.gd) ----------------------------------
+
+func _setup_updater() -> void:
+	if OS.get_name() != "Windows" or help_menu == null or help_menu.item_count < 2:
+		return
+	updater = Updater.new()
+	updater.busy_check = _update_blocker
+	updater.quit_cb = _quit
+	updater.label_changed.connect(func(t: String) -> void: help_menu.set_item_text(1, t))
+	updater.message.connect(flash)
+	add_child(updater)
+	if OS.has_feature("template") and DisplayServer.get_name() != "headless" and touch == null:
+		updater.check.call_deferred(false)  # silent: only the menu entry changes when a newer release exists
+
+
+func _on_update_menu() -> void:
+	if updater != null:
+		updater.on_menu_pressed()
+
+
+## "" when it is fine to update now, else why not. Scenes are saved first; an unsaved layout file blocks the update.
+func _update_blocker() -> String:
+	if current_scene_id != "":
+		_autosave(true)
+		_wait_for_save()
+		return ""
+	if undo.has_undo() and _dirty:
+		return "Save your layout first (File > Save Layout), then update."
+	return ""
 
 ## Published build on a new PC: offer to bring the models and scenes over from an old Hebiko folder.
 ## (find_old_portable() looks for an older portable folder; "" = none.)
