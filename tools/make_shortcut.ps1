@@ -12,7 +12,7 @@ if (-not (Test-Path $exe)) { throw "HebiBuild.exe not found in $Package\runtime 
 $lnkPath = Join-Path ([Environment]::GetFolderPath("Desktop")) "HebiBuild.lnk"
 $sh = New-Object -ComObject WScript.Shell
 $lnk = $sh.CreateShortcut($lnkPath)
-# Start through the launcher so a first start on a new PC prepares the app; run it minimised (no console flash).
+# Start through the .bat so a first start on a new PC prepares the app; run it minimised (no console flash).
 $lnk.TargetPath = Join-Path $Package "HebiBuild.bat"
 $lnk.WorkingDirectory = $Package
 $lnk.WindowStyle = 7

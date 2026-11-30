@@ -131,9 +131,6 @@ func build(p_main: Node) -> void:
 	_button(btns, "Duplicate", func() -> void: main.duplicate_selected())
 	_button(btns, "Delete", func() -> void: main.delete_selected())
 	_button(btns, "Focus", func() -> void: main.focus_selected())
-	var cad := _button(btns, "Edit in HebiCAD", func() -> void: main.edit_in_hebicad())
-	cad.tooltip_text = "Open this model in HebiCAD. When you Send to HebiBuild from there,\nevery copy in this level updates."
-	cad.visible = HebiLink.supported()
 
 	_build_tags_section()
 	_build_parts_section()

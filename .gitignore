@@ -1,2 +1,19 @@
 .godot/
 *.tmp
+dist/
+export/
+build/
+_backup/
+*.apk
+*.aab
+*.exe
+*.pck
+*.zip
+*.sha256
+export_credentials.cfg
+*.keystore
+*.jks
+# model packs and your data (licensed / personal) never go in the repo
+assets/
+data/
+mobile_assets/

@@ -2,7 +2,7 @@ class_name AppPaths
 extends RefCounted
 ## Where HebiBuild keeps its data and finds its assets.
 ## Normal:   settings, scenes and thumbnails live in user:// (%APPDATA%\Godot\app_userdata\HebiBuild).
-## Portable: the launcher passes   -- --data "<folder>" --assets "<folder>"   so everything travels with the
+## Portable: start HebiBuild with   -- --data "<folder>" --assets "<folder>"   so everything travels with the
 ##           portable folder (USB stick / cloud drive) and works on any of your PCs.
 
 const MARKER := "scene_builder_portable.txt"
@@ -83,7 +83,7 @@ static func _copy_dir(from: String, to: String) -> void:
 		_copy_dir(from.path_join(sub), to.path_join(sub))
 
 
-## Published (.exe) build without its models yet (a fresh Hebi Duo on another PC): looks for an older
+## Published (.exe) build without its models yet (a fresh install on another PC): looks for an older
 ## Hebiko / HebiBuild portable folder in your usual places. Returns that folder ("" if none).
 static func find_old_portable() -> String:
 	if not OS.has_feature("template") or assets_dir != "":

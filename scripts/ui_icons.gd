@@ -185,9 +185,5 @@ static func _build() -> void:
 	_rect(6, 6, 12, 12); _add("wmax")
 	_rect(5, 9, 10, 10); _poly([_v(9, 9), _v(9, 5), _v(19, 5), _v(19, 15), _v(15, 15)]); _add("wrestore")
 	_line(_v(6, 6), _v(18, 18)); _line(_v(18, 6), _v(6, 18)); _add("close")
-	# Hebi Duo: swap to the other app, and the two apps side by side
-	_line(_v(4, 8), _v(19, 8)); _poly([_v(15, 4), _v(19, 8), _v(15, 12)])
-	_line(_v(20, 16), _v(5, 16)); _poly([_v(9, 12), _v(5, 16), _v(9, 20)]); _add("duo_swap")
-	_rect(3, 5, 18, 14); _line(_v(12, 5), _v(12, 19)); _add("duo_split")
 	# Back to the scene selection menu (house)
 	_poly([_v(3, 11), _v(12, 3), _v(21, 11)]); _poly([_v(5, 10), _v(5, 20), _v(19, 20), _v(19, 10)]); _poly([_v(10, 20), _v(10, 14), _v(14, 14), _v(14, 20)]); _add("home")

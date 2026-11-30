@@ -89,7 +89,7 @@ func setup(p_model: Node3D, path: String, node_path: String, p_name: String) -> 
 	_build_collision()
 
 
-## Puts a new version of the model in (e.g. re-sent from HebiCAD), keeping everything you set on the object.
+## Puts a new version of the model in (e.g. re-exported by a modelling tool), keeping everything you set on the object.
 func replace_model(m: Node3D) -> void:
 	var keep_doors := doors.duplicate(true)
 	if model != null:

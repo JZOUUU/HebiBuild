@@ -126,7 +126,7 @@ static func setup(app: Node) -> TouchControls:
 	app._panel_user_choice = 0  # side panel starts hidden on a phone (Panel button shows it)
 	app.get_tree().node_added.connect(func(n: Node) -> void:
 		if not app.is_ancestor_of(n):
-			return  # another app in the same window (phone Hebi Duo)
+			return
 		if n is Window and tc.theme != null:
 			(n as Window).theme = tc.theme  # file dialogs etc. made later
 		elif n is BaseButton:

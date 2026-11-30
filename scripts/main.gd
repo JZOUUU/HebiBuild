@@ -279,9 +279,6 @@ var _message_time := 0.0
 var snap_button: Button
 var _snap_popup: PopupPanel
 var window_title: Label
-## Hebi Duo link to HebiCAD (desktop only).
-var hebi_link: HebiLink
-var duo_swap_btn: Button
 var _win_buttons: HBoxContainer
 var _win_max_btn: Button
 var _own_frame := false
@@ -359,8 +356,6 @@ func _ready() -> void:
 	get_window().title = "HebiBuild"
 	# Every button anywhere in the app gets the bouncy hover / press feel.
 	get_tree().node_added.connect(func(n: Node) -> void:
-		if HebiLink.host != null and not is_ancestor_of(n):
-			return  # phone Hebi Duo: HebiCAD runs in the same window and styles its own controls
 		if n is BaseButton:
 			UiFx.bouncy(n as BaseButton)
 		# UI made later (inspector rows, menu cards...) follows the current UI scale too.
@@ -383,7 +378,6 @@ func _ready() -> void:
 	if TouchControls.wanted():
 		touch = TouchControls.setup(self)  # phone: gestures, on-screen buttons, lighter graphics
 	_setup_window_frame()
-	_setup_duo()
 	_offer_bring_over.call_deferred()
 	env_panel.apply()
 	_apply_responsive(true)
@@ -404,8 +398,6 @@ func _ready() -> void:
 		_select_test()
 	elif "--formattest" in args:
 		_format_test()
-	elif "--duotest" in args:
-		_duo_test()
 	elif "--enginetest" in args:
 		_engine_test()
 	elif "--uitest" in args:
@@ -602,7 +594,6 @@ func _build_ui() -> void:
 		["Move  (M)", begin_move_selected],
 		["Duplicate  (Ctrl+D)", duplicate_selected],
 		["Delete  (Del)", delete_selected],
-		["Edit Model in HebiCAD", edit_in_hebicad],
 		["Rotate  (R)", _rotate_step.bind(1.0)],
 		null,
 		["Deselect  (Esc)", _select.bind(null)],
@@ -799,17 +790,6 @@ func _build_ui() -> void:
 	_win_buttons = HBoxContainer.new()
 	_win_buttons.add_theme_constant_override("separation", 4)
 	bar.add_child(_win_buttons)
-	# Hebi Duo: jump to HebiCAD, or put both apps side by side
-	duo_swap_btn = _tb_button("", "duo_swap", "Switch to HebiCAD (opens it if it isn't running)")
-	duo_swap_btn.pressed.connect(func() -> void:
-		if hebi_link != null:
-			hebi_link.switch_to_other())
-	_win_buttons.add_child(duo_swap_btn)
-	var duo_split := _tb_button("", "duo_split", "Side by side with HebiCAD (press again to undo)")
-	duo_split.pressed.connect(func() -> void:
-		if hebi_link != null:
-			hebi_link.toggle_side_by_side())
-	_win_buttons.add_child(duo_split)
 	var wmin := _tb_button("", "wmin", "Minimise")
 	wmin.pressed.connect(func() -> void: get_window().mode = Window.MODE_MINIMIZED)
 	_win_buttons.add_child(wmin)
@@ -1441,13 +1421,14 @@ func _build_dock_tools() -> void:
 
 
 ## Published build on a new PC: offer to bring the models and scenes over from an old Hebiko folder.
+## (find_old_portable() looks for an older portable folder; "" = none.)
 func _offer_bring_over() -> void:
 	var old := AppPaths.find_old_portable()
 	if old == "":
 		return
 	var dlg := ConfirmationDialog.new()
 	dlg.title = "Bring your models and scenes over?"
-	dlg.dialog_text = "Found your models and scenes from Hebiko in:\n%s\n\nMove them into Hebi Duo? (They're moved, not copied, so nothing takes up space twice.\nHebiBuild restarts afterwards.)" % old.replace("/", "\\")
+	dlg.dialog_text = "Found your models and scenes from Hebiko in:\n%s\n\nMove them into HebiBuild? (They're moved, not copied, so nothing takes up space twice.\nHebiBuild restarts afterwards.)" % old.replace("/", "\\")
 	dlg.ok_button_text = "Bring them over"
 	dlg.cancel_button_text = "Not now"
 	add_child(dlg)
@@ -1461,46 +1442,6 @@ func _offer_bring_over() -> void:
 	dlg.popup_centered()
 
 
-# --- Hebi Duo (HebiBuild + HebiCAD) ------------------------------------------------------
-
-func _setup_duo() -> void:
-	var forced := "--duotest" in OS.get_cmdline_user_args()
-	var on := HebiLink.supported() and touch == null and (DisplayServer.get_name() != "headless" or forced)
-	on = on or HebiLink.host != null  # phone Hebi Duo: both apps in one, swap / hand-off through the host
-	duo_swap_btn.get_parent().get_child(duo_swap_btn.get_index() + 1).visible = on and HebiLink.host == null  # no side by side on a phone
-	duo_swap_btn.visible = on
-	if not on:
-		return
-	hebi_link = HebiLink.new()
-	add_child(hebi_link)
-	hebi_link.start("HebiBuild")
-	hebi_link.model_received.connect(_on_duo_model)
-	hebi_link.other_changed.connect(func(alive: bool) -> void:
-		duo_swap_btn.modulate = UiTheme.GREEN.lightened(0.3) if alive else Color.WHITE
-		duo_swap_btn.tooltip_text = "Switch to HebiCAD" if alive else "Open HebiCAD")
-
-
-## HebiCAD sent a model ("Send to HebiBuild"): add it to the catalogue and start placing it.
-## If it is a newer version of a model already in the level, those copies are updated too.
-func _on_duo_model(path: String) -> void:
-	if path == "" or not FileAccess.file_exists(path):
-		flash("HebiCAD sent a model that can't be found: " + path)
-		return
-	if main_menu != null and main_menu.visible:
-		if current_scene_id != "":
-			menu_resume()
-		else:
-			menu_new_scene()
-	library.forget(path)  # a re-sent model replaces the old version
-	var updated := 0
-	for o in _objects():
-		if library.resolve(o.source_path) == path:
-			updated += _reload_object_model(o)
-	_import_model(path)
-	if updated > 0:
-		flash("Updated %d placed copies of %s from HebiCAD - and it's ready to place again." % [updated, path.get_file()])
-
-
 ## Swaps an object's model for the newest version of its file, in place (keeps position, textures,
 ## tags, doors, undo history...).
 func _reload_object_model(o: PlacedObject) -> int:
@@ -1511,22 +1452,6 @@ func _reload_object_model(o: PlacedObject) -> int:
 	if o == selected:
 		inspector.set_object(o)
 	return 1
-
-
-## "Edit in HebiCAD": opens the selected object's model in HebiCAD.
-func edit_in_hebicad() -> void:
-	if hebi_link == null:
-		flash("HebiCAD works with the desktop version only.")
-		return
-	if selected == null or selected.is_light() or selected.is_speaker() or selected.is_script_item():
-		flash("Select a model first, then Edit in HebiCAD.")
-		return
-	var path := library.resolve(selected.source_path)
-	if not path.get_extension().to_lower() in ["glb", "gltf", "fbx", "obj"]:
-		flash("HebiCAD opens GLB, glTF, FBX and OBJ models - this one is .%s." % path.get_extension())
-		return
-	hebi_link.send_model(path)
-	flash("Opening %s in HebiCAD..." % path.get_file())
 
 
 # --- HebiBuild's own title bar ---------------------------------------------------------
@@ -6145,33 +6070,6 @@ func _engine_test() -> void:
 			print("ENG unreal setup script: %d lines, scene filled in=%s" % [py.count("\n"), py.contains("SCENE = \"%s\"" % base.get_file()) and not py.contains("{SCENE}")])
 	print("ENG done (files in %s)" % root)
 	menu_delete_scene(current_scene_id)  # leave no test scene in the scene list
-	get_tree().quit()
-
-
-## Hebi Duo link with a HebiCAD stand-in running next to it (-- --duotest; tools/duo_peer.gd is the other side).
-func _duo_test() -> void:
-	_clear_scene()
-	var imported_before := library.imported.duplicate()
-	var t0 := Time.get_ticks_msec()
-	print("DUO HebiBuild link listening=", hebi_link._listening)
-	while not hebi_link.other_alive() and Time.get_ticks_msec() - t0 < 15000:
-		await get_tree().process_frame
-	print("DUO HebiBuild sees HebiCAD=", hebi_link.other_alive(), " after ", Time.get_ticks_msec() - t0, " ms")
-	# wait for the model HebiCAD sends ("Send to HebiBuild")
-	t0 = Time.get_ticks_msec()
-	while ghost == null and Time.get_ticks_msec() - t0 < 8000:
-		await get_tree().process_frame
-	print("DUO model from HebiCAD -> placing=", ghost.display_name if ghost else "nothing", " in catalogue=", not library.imported.is_empty())
-	if ghost != null:
-		mouse_pos = _cam().unproject_position(Vector3.ZERO)
-		_update_ghost()
-		_commit_place(false)
-	# and back: "Edit in HebiCAD" on what we placed
-	edit_in_hebicad()
-	await get_tree().create_timer(1.5).timeout
-	library.imported = imported_before
-	_save_settings()
-	print("DUO done")
 	get_tree().quit()
 
 

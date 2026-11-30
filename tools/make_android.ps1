@@ -19,7 +19,7 @@
 #>
 param(
     [string]$Output = "$env:USERPROFILE\Documents\HebiBuild Android\HebiBuild.apk",
-    [string]$Assets = $env:HEBIDUO_ASSETS,
+    [string]$Assets = $env:HEBIBUILD_ASSETS,
     [string]$Tools = "$env:USERPROFILE\HebiBuildAndroidTools",
     # A private, self-contained copy of Godot 4.7.2 (its editor_data holds the Android templates + SDK paths).
     [string]$Godot = "$env:USERPROFILE\HebiBuildAndroidTools\godot\godot.windows.opt.tools.64.exe",

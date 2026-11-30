@@ -20,7 +20,7 @@
 #>
 param(
     [string]$Destination = "$env:USERPROFILE\Documents\HebiBuild (Portable)",
-    [string]$Assets = $env:HEBIDUO_ASSETS,
+    [string]$Assets = $env:HEBIBUILD_ASSETS,
     [string]$Godot = "C:\Program Files (x86)\Steam\steamapps\common\Godot Engine",
     # Only the dedicated texture packs as paintable textures (about 1.0 GB instead of 1.6 GB).
     [switch]$Slim,

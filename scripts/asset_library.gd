@@ -147,7 +147,7 @@ func instantiate(path: String, node_path := "", use_cache := true) -> Node3D:
 	return copy
 
 
-## Drops the cached copy of a model file (it changed on disk, e.g. re-sent from HebiCAD).
+## Drops the cached copy of a model file (it changed on disk, e.g. re-exported by a modelling tool).
 func forget(path: String) -> void:
 	path = resolve(path)
 	if _templates.has(path):
