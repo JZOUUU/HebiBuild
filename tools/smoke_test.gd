@@ -1,8 +1,8 @@
 extends SceneTree
-## Basic headless smoke check for HebiBuild inside the merged Hebi Tools project. This is NOT a
-## real test suite (HebiBuild/SceneBuilder had none before the merge either) - it only confirms
-## the project loads, the main scene runs a few frames, and nothing throws a script error.
-## Run: godot --headless --path <project> --script res://tools/smoke_test.gd
+## Basic headless smoke check for HebiBuild. NOT a real test suite: it only confirms the project
+## loads, the main scene runs a few frames, and nothing throws a script error.
+## Run through tools\check.ps1 (it works on a scratch copy and a temp APPDATA), or:
+##   godot --headless --path <project copy> --script res://tools/smoke_test.gd
 
 var _frames := 0
 

@@ -1,46 +1,99 @@
-# Scene Builder
+# HebiBuild
 
-A Sims-style level design tool (Godot 4.7) for the pizzadoggy model packs, or any folder of `.glb` / `.gltf` models.
-Models are loaded at runtime straight from disk, so the 1,400+ models never need importing into a Godot project.
+A level design tool (Godot 4.7) for the pizzadoggy PSX model packs, or any folder of `.glb` / `.gltf` models:
+place and paint models, sculpt terrain and water, add lights, sounds and Script Items, build in first person, and
+export to Godot, Unity, Unreal, Blender, Roblox or plain GLB / FBX / OBJ. Models are loaded at runtime straight from
+disk, so the 1,400+ models never need importing into a Godot project.
 
-## Run
+HebiBuild is a stand-alone app: one folder, one repo, no launcher and no other program needed. It updates itself.
 
-Open the project in Godot and press F5, or run:
+Not included (licensing): the model packs. They are licensed to the author for personal use and are **not** in this
+repo, and release packages never contain them. Get them from their creator and add the folder with
+**File > Add Asset Folder...**, or point HebiBuild at any folder of your own `.glb` / `.gltf` models.
 
+> **License: TODO.** No license has been chosen yet, so by default all rights are reserved. Add a `LICENSE` file once decided.
+
+## Run from source
+
+Needs Godot **4.7.2** (the Steam build works). Open `project.godot` in the editor and press F5, or:
+
+```powershell
+& "C:\Program Files (x86)\Steam\steamapps\common\Godot Engine\godot.windows.opt.tools.64.exe" --path .
 ```
-godot --path .   # run from this HebiBuild folder, with Godot 4.7.2 on your PATH
+
+Settings, scenes and thumbnails live in `%APPDATA%\Godot\app_userdata\HebiBuild\`. Note that opening the project in
+Godot creates a `.godot\` cache and `.uid` files in the folder (`.godot\` is git-ignored).
+
+## Check before every push
+
+```powershell
+powershell -ExecutionPolicy Bypass -File tools\check.ps1
 ```
 
-### Portable copy for your other PCs (assets included)
+Run this before every push. It copies the project to a scratch folder (Godot never runs in your real folder), points
+`APPDATA` at a temp folder (your real settings and scenes are never touched) and runs Godot headless: import, load every
+script / scene / shader (any parse error or missing resource fails), the updater unit check, and the smoke test.
+Exit code 0 = pass. Godot is found through `HEBIBUILD_GODOT` (full path to the exe) or the Steam install.
+`-- --selftest` is **not** part of it: it hangs headless without the model packs, so don't run it unattended.
+
+## Build and release
+
+```powershell
+powershell -ExecutionPolicy Bypass -File tools\make_release.ps1
+```
+
+Bump `VERSION` first (e.g. `1.1.0`). The script exports `HebiBuild.exe` (Windows, embedded pack; needs the Godot 4.7.2
+export templates) from a scratch copy and writes `dist\HebiBuild-vX.Y.Z.zip` and `dist\HebiBuild-vX.Y.Z.zip.sha256`.
+It publishes nothing. To publish: commit and push `VERSION` (GitHub Desktop), then on github.com open
+**Releases > Draft a new release**, create tag `vX.Y.Z`, attach **both** files and publish.
+
+Other packages (personal use, they contain the licensed packs): `tools\make_portable.ps1` (portable folder for other PCs) and
+`tools\make_android.ps1` (phone APK).
+
+## How updates work
+
+- The GitHub repo is the `REPO` constant at the top of `scripts/updater.gd` (`JZOUUU/HebiBuild`). The installed version is the `VERSION` file.
+- On launch (installed Windows build only) HebiBuild asks `https://api.github.com/repos/JZOUUU/HebiBuild/releases/latest` in the
+  background. Offline, no release yet, or any error: nothing happens, silently. Nothing is downloaded until you click.
+- If the release tag (`vX.Y.Z`, semver compare against `VERSION`) is newer, **Help > Check for updates** turns into **Update to vX.Y.Z**.
+- Clicking it downloads `HebiBuild-vX.Y.Z.zip` and its `.sha256` over HTTPS and compares the zip's SHA-256. On a mismatch it refuses and deletes the download.
+- It refuses while there is unsaved work (scenes are autosaved first; an unsaved layout file has to be saved by you).
+- A small PowerShell helper (written by the app, not downloaded) runs after HebiBuild exits: it keeps the old exe in `_backup\vOLD`, swaps in the new `HebiBuild.exe`, and restores the backup if anything fails. It asks before starting the new version.
+- Only `HebiBuild.exe` is replaced. Your scenes, settings and model folders are never touched. Updating does not work from the Godot editor, and the phone version is not updated this way.
+
+## Layout
+
+| Path | What it is |
+|---|---|
+| `project.godot`, `main.tscn` | The Godot project (main scene) |
+| `scripts/` | All the code (`main.gd` is the editor, `updater.gd` the self-update) |
+| `shaders/`, `engine_templates/` | Terrain / water / grid shaders; Unity and Unreal export templates |
+| `tools/` | `check.ps1`, `make_release.ps1`, `smoke_test.gd`, `updater_test.gd`, `load_all.gd`, packaging scripts |
+| `VERSION`, `export_presets.cfg` | Version and the Windows export preset |
+| `KNOWN_ISSUES.md` | Known bugs, a performance review and candidate optimisations |
+
+### Phone / portable builds
+
+#### Portable copy for your other PCs (assets included)
 
 ```
 powershell -ExecutionPolicy Bypass -File tools\make_portable.ps1
 ```
 
-This builds `Documents\Scene Builder (Portable)` (about 1.8 GB). It contains the Godot runtime, the app, your asset packs
+This builds `Documents\HebiBuild (Portable)` (about 1.8 GB). It contains the Godot runtime, the app, your asset packs
 (GLB models and textures only), and your scenes and settings. Copy the folder to a USB stick or cloud drive and
-double-click `Scene Builder.bat` on any PC: nothing to install or download.
+double-click `HebiBuild.bat` on any PC: nothing to install or download.
 
 - Scenes saved on one PC open on another. If a saved model path doesn't exist, the app finds the same file in the
   bundled `assets` folder.
-- Re-running the script only copies what changed. `-Destination "E:\Scene Builder"` builds straight onto a drive,
+- Re-running the script only copies what changed. `-Destination "E:\HebiBuild"` builds straight onto a drive,
   `-Slim` keeps only the texture packs as paint textures (about 1.2 GB), and `-UpdateScenes` merges this PC's
   scenes into an existing copy.
 - Personal use only: the asset packs are licensed to you, so don't share the folder.
 
-No model packs are included in this repo (they are licensed packs, see the top-level README). Point HebiBuild at your own folder of `.glb` / `.gltf` models with **File > Add Asset Folder...**.
 
-### Android phone version (HebiBuild.apk)
-`powershell -ExecutionPolicy Bypass -File tools\make_android.ps1` builds `Documents\HebiBuild Android\HebiBuild.apk`:
-touch controls (`scripts/touch_controls.gd`: drag = orbit, tap = select / place, two fingers = pan / pinch /
-twist, tool buttons, first-person stick), lighter graphics, and a slim copy of the asset packs inside the APK
-(models with textures scaled to 256 px + PSX Textures; no audio / skyboxes). Needs the tools in
-`%USERPROFILE%\HebiBuildAndroidTools` (JDK 17, Android SDK, debug.keystore) and the Godot 4.7.2 export templates.
-Personal use only - never share the APK (it contains your licensed packs).
-Test touch on a PC: `godot --headless --path . -- --touch --touchtest`.
-Every screen size / shape: `-- --devicetest` (PC windows 640x480 up to 5120x1440, both ways round) and
-`-- --touch --devicetest` (phones, tablets, foldables with their screen density and notches). Phones keep
-HebiBuild in landscape; tablets and foldables turn freely.
+
+#### Android phone version (HebiBuild.apk)
 
 ## Features
 
@@ -48,7 +101,7 @@ HebiBuild in landscape; tablets and foldables turn freely.
   last edit time, object count and timelapse frame count. Cards have Open, Replay, Video and a ··· menu
   (Rename, Duplicate, Export Immersive Timelapse, Delete). There are also New Scene, Continue and
   Open Layout File. Scene > Main Menu (Ctrl+M) returns to the list at any time.
-  Each scene lives in `%APPDATA%\Godot\app_userdata\Scene Builder\scenes\<id>\`.
+  Each scene lives in `%APPDATA%\Godot\app_userdata\HebiBuild\scenes\<id>\`.
 - **Autosave**: every 30 seconds, only when something changed. The file is written on a background thread and replaces
   the previous save (via a temp file, so a crash mid-save never corrupts it). The undo history is never touched, so
   Ctrl+Z still works after any number of autosaves. It also saves when switching scenes and on quit.
@@ -146,9 +199,20 @@ HebiBuild in landscape; tablets and foldables turn freely.
   - **Import Scene** loads a GLB/GLTF with each top-level node as its own editable object, so exported levels can be re-opened.
   - Save and open layouts (`.json`) to keep working on a level with links to the source models.
 
+- **Scenes button**: the first button in the top bar (home icon) saves the current scene and goes back to the scene list
+  (same as Scene > Main Menu / Ctrl+M). **Continue** there returns to where you were.
+- **Script Items** (Decorate > Script Items, also the Add menu): ready-made logic markers you place like any model:
+  Player Spawner (position + facing), Trigger Zone (scale it), Timer (`interval: N` in its notes) and Custom Script
+  (describe or paste logic in its notes). They are editor-only markers; the details live in the object's tags and
+  notes. Godot `.tscn` export turns them into nodes (group `script_items`, meta `script_item`, `tags`, `notes`; trigger
+  zones also get a `triggered(body, tags)` area script), Unity / Unreal data gets an entry with transform and box, and
+  mesh exports (FBX / OBJ / STL) skip them.
+- **Whole-metre levels**: build levels (Shift+PgUp / PgDn) are a whole number of metres apart (the Storey setting steps in 1 m).
+
 Press **F1** in the app for the full control list.
 
 ## Self test
 
 `godot --path . -- --selftest` places models, retextures, undoes and redoes, saves and loads a layout, exports GLB and GLTF,
-re-imports, and writes a screenshot to `%APPDATA%\Godot\app_userdata\Scene Builder\selftest\`.
+re-imports, and writes a screenshot to `%APPDATA%\Godot\app_userdata\HebiBuild\selftest\`. It needs the model packs: headless
+without them it hangs (see `KNOWN_ISSUES.md`). Run it only by hand, with a throw-away `APPDATA` (and `-- --data <temp folder>`).
