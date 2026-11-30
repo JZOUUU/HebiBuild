@@ -216,3 +216,7 @@ Press **F1** in the app for the full control list.
 `godot --path . -- --selftest` places models, retextures, undoes and redoes, saves and loads a layout, exports GLB and GLTF,
 re-imports, and writes a screenshot to `%APPDATA%\Godot\app_userdata\HebiBuild\selftest\`. It needs the model packs: headless
 without them it hangs (see `KNOWN_ISSUES.md`). Run it only by hand, with a throw-away `APPDATA` (and `-- --data <temp folder>`).
+
+## Credits
+
+Logo built from Kenney's Board Game Icons (CC0, www.kenney.nl).
